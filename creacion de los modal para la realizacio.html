@@ -1,0 +1,55 @@
+creacion de los modal para la realizacion de la vista
+1- primero en el aprtado de detail-component.ts 
+
+se hacen las primeras modificaiones
+en el apratado donde se exporata la clase de sercerDetailComponents
+cambiamos de server a un @input 
+quedando:
+@input() serverRef: Iserver | null = null 
+
+2- en el apartado del html las modificaiones son las siquientes de manera q las antiguas modificaciones
+del @if pasan a ser un *ngif= "serverRef as server" quedando de esta manera la llamada 
+
+3-en el apartado del ts del component natural las primera modificaiones serian
+- importamos las variante de ViewChild y TemplateRef
+-importamos {sercerDetailComponents} from la direccion
+-establecemos una variable de busqueda searchTerm ="";
+-hacemos la modifiacion para llamar al modal
+selectedServer : Iserver | null = null;
+@ViewChild('serverDetailModal')serverDetailModal!: TemplateRef<any>
+-modificaciones en la variable onSearch():void{
+    if(this.searchTerm.trim()!== ''){
+        this.searchService.search(this.searchTerm).subcribe(res =>{
+            this.servers.set(res.body ?? []);
+        });
+    }else{
+        this.load
+    }
+}
+- creamos la variable para abrir ale modal
+openModal (server: Iserver):void{
+    this.selectedServer = server;
+    this.modalService.open(this.serverDetailModal,{size: 'lg', centered: true});
+}
+
+4- en el aprtado de html hacemos las modificaciones siquientes:
+- cambiamos la direccion del boton puesto q esto ya no va a ser una ruta relativa sino q va a ser una llamada a una funcion
+- (click)="openModal(server)"
+- este quedaria de esta manera 
+<button type="button" class="btn btn-outline-info btn-sm me-2" (click)="openModal(server)">
+    <fa-icon icon ="eye"></fa-icon> ver
+</button>
+- y por ultimo hacemos la llamada al modal en el html
+<ng-template #serverDetailModal let-modal>
+    <div class="modal-header">
+        <h5 class="modal-title">Detalles del Servidor</h5>
+        <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    </div>
+    <div class="modal-body">
+        <jhi-server-detail [serverRef]="selectedServer"></jhi-server-detail>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modal.close()">Cerrar</button>
+    </div>
+</ng-template>
+- con esto ya tendriamos la modificacion hecha y el modal funcionando

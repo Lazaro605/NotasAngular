@@ -1,0 +1,19 @@
+this.editForm.get(['server'])?.valueChanges.subscribe(val => {
+  if (val) {
+    // Si se selecciona un Server -> limpio y deshabilito environment
+    this.editForm.get(['environment'])?.reset();
+    this.editForm.get(['environment'])?.disable({ emitEvent: false });
+  } else {
+    // Si se borra el Server -> habilito environment
+    this.editForm.get(['environment'])?.enable({ emitEvent: false });
+  }
+});
+
+this.editForm.get(['environment'])?.valueChanges.subscribe(val => {
+  if (val) {
+    this.editForm.get(['server'])?.reset();
+    this.editForm.get(['server'])?.disable({ emitEvent: false });
+  } else {
+    this.editForm.get(['server'])?.enable({ emitEvent: false });
+  }
+});

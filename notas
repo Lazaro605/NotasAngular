@@ -1,0 +1,107 @@
+pasos para la generacion de una barra de busqueda con con el critereialbuilder
+
+1- primero se establece la declaracion de de la variable con la cual vamos a iniciar la busqueda:
+esta variable se declarara en el "Criterial.java"
+EJ
+private StringFilter search;
+public StringFilter getSearch() {
+        return search;
+    }
+
+    public void setSearch(StringFilter search) {
+        this.search = search;
+    }
+
+de esta manera establecemos tambien los get y set de la variable
+en este mismo apartado tambien se deben declarara varias variante tanto en el constructor como en el return
+EJ
+
+this.search= other.optionalSearch().map(StringFilter::copy).orElse(null);
+
+la declararacion para el equals:
+
+Objects.equals(search, that.search) &&
+
+en el hashcode:
+search,
+
+en el toString:
+optionalSearch().map(f -> "search=" + f+", ").orElse("")+
+
+
+2- cambios tambien en el apartado QueryService.java px aqui es donde le dice al jpa donde aplicarlo
+EJ
+if(criterial.getSearch()!=null){
+            specification=specification.and((root, query, cb) ->cb.or(
+                cb.like(cb.lower(root.get("nombre")), "%"+criterial.getSearch().getContains().toLowerCase()+"%"),
+                cb.like(cb.lower(root.get("url")), "%"+criterial.getSearch().getContains().toLowerCase()+"%"),
+                cb.like(cb.lower(root.get("palabra")), "%"+criterial.getSearch().getContains().toLowerCase()+"%")
+            ))
+        }
+
+if (criteria.getSearch() != null && criteria.getSearch().getContains() != null && !criteria.getSearch().getContains().isBlank()) {
+    String value = "%" + criteria.getSearch().getContains().toLowerCase() + "%";
+    specification = specification.and((root, query, builder) ->
+        builder.or(
+            builder.like(builder.lower(root.get(Monitor_.nombre)), value),
+            builder.like(builder.lower(root.get(Monitor_.url)), value),
+            builder.like(builder.lower(root.get(Monitor_.palabraClave)), value)
+        )
+    );
+}
+
+3- dentro del Resource.java se debe agregar el parametro en el getMapping
+EJ@GetMapping("")
+public ResponseEntity<List<MonitorDTO>> getAllMonitors(
+    @org.springdoc.core.annotations.ParameterObject MonitorCriteria criteria,
+    @org.springdoc.core.annotations.ParameterObject Pageable pageable
+)
+ esto asegura que Swagger/OpenAPI y Spring reconozcan el parámetro search.contains 
+
+
+ 4- dentro de Service.ts 
+ EJ
+ onSearch(): void {
+  this.monitorService.search(this.searchTerm).subscribe(res => {
+    this.monitors.set(res.body ?? []);
+  });
+}
+ search(term: string, req?: any): Observable<EntityArrayResponseType> {
+    const options = createRequestOption({ ...req, 'search.contains': term });
+    return this.http.get<IMonitor[]>(this.resourceUrl, { params: options, observe: 'response' });
+  }
+
+4- En el Componenet.ts 
+    EJ
+     onSearch(): void {
+    this.reset();
+    this.links.set({}); // limpiar paginación
+
+    const queryObject: any = {
+      size: this.itemsPerPage,
+      page: 0,
+      sort: this.sortService.buildSortParam(this.sortState()),
+      'search.contains': this.searchTerm, // 👈 búsqueda global
+    };
+
+    this.isLoading = true;
+    this.monitorService.query(queryObject).subscribe({
+      next: (res: EntityArrayResponseType) => {
+        this.onResponseSuccess(res);
+        this.isLoading = false;
+      },
+      error: () => {
+        this.isLoading = false;
+      },
+    });
+  }
+
+  5- En el HTML del componente
+  EJ
+   <input
+        type="text"
+        class="form-control"
+        placeholder="Buscar..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearch()"
+      />        
